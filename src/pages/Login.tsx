@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
-  GoogleAuthProvider, signInWithPopup,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
 } from 'firebase/auth';
 import { auth, db } from '../lib/firebase';
 import { doc, setDoc } from 'firebase/firestore';
@@ -30,6 +30,30 @@ export function Login() {
   const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
 
+  useEffect(() => {
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result && result.user) {
+          setLoading(true);
+          try {
+            await setDoc(doc(db, 'newquiz', 'newuser', 'newprofil', result.user.uid), {
+              name: result.user.displayName || 'Joueur',
+              avatar: result.user.photoURL || '',
+            }, { merge: true });
+            navigate('/');
+          } catch (err: any) {
+            setError(mapAuthError(err));
+          } finally {
+            setLoading(false);
+          }
+        }
+      })
+      .catch((err) => {
+        console.error("Error from redirect result:", err);
+        setError(mapAuthError(err));
+      });
+  }, [navigate]);
+
   const resetMessages = () => { setError(''); setMsg(''); };
 
   const switchMode = (next: Mode) => {
@@ -43,17 +67,22 @@ export function Login() {
     setLoading(true);
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-
-      await setDoc(doc(db, 'newquiz', 'newuser', 'newprofil', result.user.uid), {
-        name: result.user.displayName || 'Joueur',
-        avatar: result.user.photoURL || '',
-      }, { merge: true });
-
-      navigate('/');
+      try {
+        const result = await signInWithPopup(auth, provider);
+        await setDoc(doc(db, 'newquiz', 'newuser', 'newprofil', result.user.uid), {
+          name: result.user.displayName || 'Joueur',
+          avatar: result.user.photoURL || '',
+        }, { merge: true });
+        navigate('/');
+      } catch (popupErr: any) {
+        if (popupErr.code === 'auth/popup-blocked' || popupErr.code === 'auth/cancelled-popup-request') {
+          await signInWithRedirect(auth, provider);
+        } else {
+          throw popupErr;
+        }
+      }
     } catch (err: any) {
       setError(mapAuthError(err));
-    } finally {
       setLoading(false);
     }
   };
