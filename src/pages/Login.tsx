@@ -454,6 +454,10 @@ function mapAuthError(err: any): string {
       return 'Trop de tentatives. Réessayez dans quelques minutes.';
     case 'auth/popup-closed-by-user':
       return 'La fenêtre Google a été fermée avant la fin de la connexion.';
+    case 'auth/popup-blocked':
+      return 'La fenêtre de connexion a été bloquée par votre navigateur. Autorisez les popups pour ce site ou réessayez.';
+    case 'auth/unauthorized-domain':
+      return 'Ce domaine n\'est pas autorisé pour la connexion Google. Contactez l\'administrateur du site.';
     case 'auth/network-request-failed':
       return 'Problème de connexion réseau. Vérifiez votre connexion internet.';
     default:
