@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import {
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail,
   GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
@@ -29,6 +29,19 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (location.state?.error) {
+      setError(location.state.error);
+    } else {
+      const urlErr = searchParams.get('error');
+      if (urlErr) {
+        setError(urlErr);
+      }
+    }
+  }, [location.state, searchParams]);
 
   useEffect(() => {
     getRedirectResult(auth)

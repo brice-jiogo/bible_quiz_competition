@@ -75,10 +75,11 @@ const PLACE_ICON = ['🥇', '🥈', '🥉', '🏅', '🏅'];
 /* ------------------------------------------------------------------ */
 /* Payout Form Modal                                                    */
 /* ------------------------------------------------------------------ */
-function PayoutFormModal({ amount, onClose, onSubmit }: {
+function PayoutFormModal({ amount, onClose, onSubmit, rewardItem }: {
   amount: number;
   onClose: () => void;
   onSubmit: (method: string, fields: Record<string, string>) => Promise<void>;
+  rewardItem?: any;
 }) {
   const [method, setMethod] = useState('bank_transfer');
   const [values, setValues] = useState<Record<string, string>>({});
@@ -101,7 +102,13 @@ function PayoutFormModal({ amount, onClose, onSubmit }: {
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
               <Banknote className="w-5 h-5 text-amber-400" /> Retirer ma récompense
             </h2>
-            <p className="text-xs text-gray-400 mt-1">Montant : <span className="text-amber-400 font-bold">${amount.toLocaleString('fr-FR')}</span></p>
+            <p className="text-xs text-gray-400 mt-1">
+              Récompense : <span className="text-amber-400 font-bold">
+                {amount > 0 ? `$${amount.toLocaleString('fr-FR')}` : ''}
+                {amount > 0 && rewardItem ? ' + ' : ''}
+                {rewardItem ? rewardItem.label : ''}
+              </span>
+            </p>
           </div>
           <button onClick={onClose} className="text-white/40 hover:text-white"><X className="w-5 h-5" /></button>
         </div>
@@ -146,7 +153,7 @@ function CompetitionInfoModal({ competition, onClose }: { competition: Competiti
   const [winners, setWinners] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [claimedKeys, setClaimedKeys] = useState<Record<string, boolean>>({});
-  const [payoutTarget, setPayoutTarget] = useState<{ winnerId: string; amount: number } | null>(null);
+  const [payoutTarget, setPayoutTarget] = useState<{ winnerId: string; amount: number; rewardItem?: any } | null>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const isFinished = competition.endAt && isPast(competition.endAt);
@@ -172,15 +179,23 @@ function CompetitionInfoModal({ competition, onClose }: { competition: Competiti
 
   const handleClaim = async (winner: any, rankIndex: number, method: string, fields: Record<string, string>) => {
     const amount = amountForRank(rankIndex);
+    const rewardItem = competition.rewardItems?.[rankIndex] || null;
     const pRef = doc(db, 'competitions', competition.id, 'participants', winner.id);
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(pRef);
       if (snap.exists() && snap.data().rewardClaimed) throw new Error('Déjà récupérée.');
       tx.update(pRef, { rewardClaimed: true, rewardClaimedAt: serverTimestamp() });
     });
-    if (amount > 0 && user) {
+    if (user) {
       await setDoc(doc(db, 'competitions', competition.id, 'payoutRequests', user.uid), {
-        uid: user.uid, rank: rankIndex + 1, amount, method, fields, status: 'pending', createdAt: serverTimestamp(),
+        uid: user.uid,
+        rank: rankIndex + 1,
+        amount,
+        rewardItem: rewardItem ? { label: rewardItem.label, description: rewardItem.description } : null,
+        method,
+        fields,
+        status: 'pending',
+        createdAt: serverTimestamp(),
       });
     }
     setClaimedKeys((prev) => ({ ...prev, [winner.id]: true }));
@@ -276,6 +291,8 @@ function CompetitionInfoModal({ competition, onClose }: { competition: Competiti
                     const amount = amountForRank(i);
                     const isMe = user && (w.playerId === user.uid || w.id === user.uid);
                     const claimed = claimedKeys[w.id];
+                    const rewardItem = competition.rewardItems?.[i] || null;
+                    const hasReward = amount > 0 || !!rewardItem;
                     return (
                       <div key={w.id} className="p-4 bg-white/5 border border-white/8 rounded-2xl">
                         <div className="flex items-center gap-3">
@@ -290,18 +307,24 @@ function CompetitionInfoModal({ competition, onClose }: { competition: Competiti
                             </p>
                             <p className="text-xs text-gray-500">{PLACE_LABEL[i] || `${i + 1}ème`} · {w.wins || 0} victoires</p>
                           </div>
-                          {amount > 0 && <span className="text-sm font-bold text-amber-400 shrink-0">${amount.toLocaleString('fr-FR')}</span>}
+                          {hasReward && (
+                            <span className="text-sm font-bold text-amber-400 shrink-0 text-right max-w-[120px] truncate font-mono">
+                              {amount > 0 ? `$${amount.toLocaleString('fr-FR')}` : ''}
+                              {amount > 0 && rewardItem ? ' + ' : ''}
+                              {rewardItem ? rewardItem.label : ''}
+                            </span>
+                          )}
                         </div>
-                        {isMe && amount > 0 && (
+                        {isMe && hasReward && (
                           <div className="mt-3 pt-3 border-t border-white/8">
                             {claimed ? (
                               <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
                                 <CheckCircle2 className="w-4 h-4" /> Récompense récupérée
                               </span>
                             ) : (
-                              <button onClick={() => setPayoutTarget({ winnerId: w.id, amount })}
+                              <button onClick={() => setPayoutTarget({ winnerId: w.id, amount, rewardItem })}
                                 className="w-full bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
-                                <Gift className="w-4 h-4" /> Retirer ma récompense (${amount.toLocaleString('fr-FR')})
+                                <Gift className="w-4 h-4" /> Retirer ma récompense {amount > 0 ? `($${amount.toLocaleString('fr-FR')})` : ''}{amount > 0 && rewardItem ? ' + ' : ''}{rewardItem ? rewardItem.label : ''}
                               </button>
                             )}
                           </div>
@@ -328,6 +351,7 @@ function CompetitionInfoModal({ competition, onClose }: { competition: Competiti
       {payoutTarget && (
         <PayoutFormModal
           amount={payoutTarget.amount}
+          rewardItem={payoutTarget.rewardItem}
           onClose={() => setPayoutTarget(null)}
           onSubmit={async (method, fields) => {
             const winner = winners.find((w) => w.id === payoutTarget.winnerId);
@@ -352,7 +376,7 @@ export function CompetitionsList() {
   const [tab, setTab] = useState<'active' | 'finished'>('active');
   const [selectedCompetitionForInfo, setSelectedCompetitionForInfo] = useState<Competition | null>(null);
   const navigate = useNavigate();
-  const { player } = useAuth();
+  const { player, user } = useAuth();
 
   useEffect(() => {
     const q = query(collection(db, 'competitions'));
@@ -360,6 +384,8 @@ export function CompetitionsList() {
       const comps: Competition[] = [];
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
+        const isOrganizer = user && data.organizerUid === user.uid;
+        if (data.isActive !== true && !isOrganizer) return; // Uniquement les compétitions payées/actives, ou les nôtres
         comps.push({
           id: docSnap.id, ...data,
           rewardMoney: Number(data.rewardMoney) || 0,
@@ -377,7 +403,7 @@ export function CompetitionsList() {
       setLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [user]);
 
   const now = new Date();
   const filteredComps = competitions.filter((c) => {
@@ -387,8 +413,8 @@ export function CompetitionsList() {
     return matchesSearch && (tab === 'active' ? !isFinished : isFinished);
   });
 
-  const activeCount = competitions.filter((c) => !(c.endAt && c.endAt < now)).length;
-  const finishedCount = competitions.length - activeCount;
+  const activeCount = competitions.filter((c) => c.isActive && !(c.endAt && c.endAt < now)).length;
+  const finishedCount = competitions.filter((c) => c.isActive && !!(c.endAt && c.endAt < now)).length;
 
   return (
     <div className="flex-1 p-4 md:p-8 pb-24 md:pb-8">

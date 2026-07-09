@@ -89,35 +89,50 @@ export function Home() {
           getDocs(collection(db, 'competitions')),
         ]);
         if (cancelled) return;
-        const prizePool = compsSnap.docs.reduce((sum, d) => sum + (Number(d.data().rewardMoney) || 0), 0);
-        setStats({ players: playersSnap.data().count, competitions: compsSnap.size, prizePool });
-      } catch { if (!cancelled) setStats({ players: 0, competitions: 0, prizePool: 0 }); }
-    })();
 
-    (async () => {
-      try {
+        const allDocs = compsSnap.docs;
+        const activeDocs = allDocs.filter((d) => d.data().isActive === true);
+
+        const prizePool = activeDocs.reduce((sum, d) => sum + (Number(d.data().rewardMoney) || 0), 0);
+        setStats({
+          players: playersSnap.data().count,
+          competitions: activeDocs.length,
+          prizePool,
+        });
+
         const now = new Date();
-        const q = query(collection(db, 'competitions'), orderBy('rewardMoney', 'desc'), limit(6));
-        const snap = await getDocs(q);
-        const comps = snap.docs
+        const comps = activeDocs
           .map((d) => {
             const data = d.data();
             return {
-              id: d.id, ...data,
+              id: d.id,
+              ...data,
               rewardMoney: Number(data.rewardMoney) || 0,
               startAt: data.startAt?.toDate ? data.startAt.toDate() : null,
               endAt: data.endAt?.toDate ? data.endAt.toDate() : null,
             } as Competition;
           })
-          .filter((c: any) => c.isActive && (!c.endAt || c.endAt > now))
-          .slice(0, 3);
-        if (!cancelled) setFeatured(comps);
-      } catch { /* ignore */ } finally {
-        if (!cancelled) setLoadingFeatured(false);
+          .filter((c) => !c.endAt || c.endAt > now);
+
+        // Sort by rewardMoney descending and take top 3
+        comps.sort((a, b) => (b.rewardMoney || 0) - (a.rewardMoney || 0));
+        
+        if (!cancelled) {
+          setFeatured(comps.slice(0, 3));
+          setLoadingFeatured(false);
+        }
+      } catch (err) {
+        console.error("Error loading home stats/featured comps:", err);
+        if (!cancelled) {
+          setStats({ players: 0, competitions: 0, prizePool: 0 });
+          setLoadingFeatured(false);
+        }
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

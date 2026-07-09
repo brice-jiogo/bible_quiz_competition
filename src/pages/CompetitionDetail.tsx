@@ -6,7 +6,7 @@ import { Competition, PlayerRanking } from '../types';
 import { useAuth } from '../lib/AuthContext';
 import {
   Trophy, Clock, Users, ChevronLeft, Loader2, Star, CheckCircle2, Gift,
-  PlayCircle, Flag, Info, HelpCircle, Landmark, Wallet, Smartphone, Send, Banknote, X, CreditCard,
+  PlayCircle, Flag, Info, HelpCircle, Landmark, Wallet, Smartphone, Send, Banknote, X, CreditCard, Lock
 } from 'lucide-react';
 
 import { formatDistanceToNow, isPast, isFuture } from 'date-fns';
@@ -83,8 +83,8 @@ const PAYOUT_FIELDS: Record<string, { key: string; label: string }[]> = {
 const PLACE_LABEL = ['1ère place', '2ème place', '3ème place'];
 
 function ClaimRewardModal({
-  amount, onClose, onSubmit,
-}: { amount: number; onClose: () => void; onSubmit: (method: string, fields: Record<string, string>) => Promise<void> }) {
+  amount, onClose, onSubmit, rewardItem,
+}: { amount: number; onClose: () => void; onSubmit: (method: string, fields: Record<string, string>) => Promise<void>; rewardItem?: any }) {
   const [method, setMethod] = useState('bank_transfer');
   const [values, setValues] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -117,7 +117,11 @@ function ClaimRewardModal({
               <Banknote className="w-5 h-5 text-amber-400" /> Retirer ma récompense
             </h2>
             <p className="text-xs text-gray-400 mt-1">
-              Montant à recevoir : <span className="text-amber-400 font-bold">${amount.toLocaleString('fr-FR')}</span>
+              Récompense : <span className="text-amber-400 font-bold">
+                {amount > 0 ? `$${amount.toLocaleString('fr-FR')}` : ''}
+                {amount > 0 && rewardItem ? ' + ' : ''}
+                {rewardItem ? rewardItem.label : ''}
+              </span>
             </p>
           </div>
           <button onClick={onClose} className="text-white/50 hover:text-white shrink-0"><X className="w-5 h-5" /></button>
@@ -382,6 +386,16 @@ export function CompetitionDetail() {
     return Math.round(share * (competition.rewardMoney || 0) * 100) / 100;
   }, [competition, myIndex, sortedShares]);
 
+  const myRewardItem = useMemo(() => {
+    if (!competition || myIndex < 0 || !competition.rewardItems) return null;
+    return competition.rewardItems[myIndex] || null;
+  }, [competition, myIndex]);
+
+  const canClaimReward = useMemo(() => {
+    if (!competition || myIndex < 0) return false;
+    return myShareAmount > 0 || !!myRewardItem;
+  }, [competition, myIndex, myShareAmount, myRewardItem]);
+
   useEffect(() => {
     setRewardClaimed(!!(me && me.rewardClaimed));
   }, [me]);
@@ -403,6 +417,7 @@ export function CompetitionDetail() {
         uid: user.uid,
         rank: myIndex + 1,
         amount: myShareAmount,
+        rewardItem: myRewardItem ? { label: myRewardItem.label, description: myRewardItem.description } : null,
         method,
         fields,
         status: 'pending',
@@ -432,14 +447,31 @@ export function CompetitionDetail() {
 
   if (!competition || !tier) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center">
-        <div className="w-20 h-20 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-2">
+      <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center bg-[#060714] min-h-screen text-white">
+        <div className="w-20 h-20 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-2 mx-auto">
           <Trophy className="w-10 h-10 text-white/20" />
         </div>
-        <h2 className="text-2xl font-bold text-white">Compétition introuvable</h2>
+        <h2 className="text-2xl font-bold">Compétition introuvable</h2>
         <p className="text-gray-500 text-sm">Cette compétition n'existe pas ou a été supprimée.</p>
         <button onClick={() => navigate('/competitions')}
-          className="mt-2 flex items-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-bold px-6 py-3 rounded-xl transition">
+          className="mt-2 flex items-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-bold px-6 py-3 rounded-xl transition mx-auto">
+          <ChevronLeft className="w-4 h-4" /> Retour à l'arène
+        </button>
+      </div>
+    );
+  }
+
+  const isOrganizer = user && competition.organizerUid === user.uid;
+  if (!competition.isActive && !isOrganizer) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center bg-[#060714] min-h-screen text-white">
+        <div className="w-20 h-20 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-2 mx-auto">
+          <Lock className="w-10 h-10 text-white/20" />
+        </div>
+        <h2 className="text-2xl font-bold">Compétition non active</h2>
+        <p className="text-gray-500 text-sm max-w-sm mx-auto">Cette compétition n'a pas encore été activée par son organisateur ou est en attente de paiement.</p>
+        <button onClick={() => navigate('/competitions')}
+          className="mt-4 flex items-center gap-2 bg-violet-600 hover:bg-violet-500 text-white font-bold px-6 py-3 rounded-xl transition mx-auto">
           <ChevronLeft className="w-4 h-4" /> Retour à l'arène
         </button>
       </div>
@@ -544,7 +576,7 @@ export function CompetitionDetail() {
 
         {/* CAGNOTTE À RÉCUPÉRER — visible uniquement si la compétition est */}
         {/* terminée et que le joueur fait partie des gagnants récompensés. */}
-        {isFinished && me && myShareAmount > 0 && (
+        {isFinished && me && canClaimReward && (
           <div className="px-4 mb-4">
             <div className="bg-gradient-to-br from-amber-500/20 to-orange-500/10 border border-amber-500/40 rounded-2xl p-5 text-center">
               <Trophy className="w-8 h-8 text-amber-400 mx-auto mb-2" />
@@ -552,7 +584,11 @@ export function CompetitionDetail() {
                 Félicitations, vous terminez {PLACE_LABEL[myIndex] || `${myIndex + 1}ème`} !
               </p>
               <p className="text-sm text-amber-200/80 mb-4">
-                Votre part de la cagnotte : <span className="font-black text-white">${myShareAmount.toLocaleString('fr-FR')}</span>
+                Votre récompense : <span className="font-black text-white">
+                  {myShareAmount > 0 ? `$${myShareAmount.toLocaleString('fr-FR')}` : ''}
+                  {myShareAmount > 0 && myRewardItem ? ' + ' : ''}
+                  {myRewardItem ? myRewardItem.label : ''}
+                </span>
               </p>
               {rewardClaimed ? (
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
@@ -565,7 +601,7 @@ export function CompetitionDetail() {
                   className="bg-amber-500 hover:bg-amber-400 text-amber-950 font-bold py-3 px-6 rounded-xl inline-flex items-center gap-2 transition disabled:opacity-50"
                 >
                   {claiming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Banknote className="w-4 h-4" />}
-                  Récupérer ma cagnotte
+                  Récupérer ma récompense
                 </button>
               )}
               {claimNotice && (
@@ -854,6 +890,7 @@ export function CompetitionDetail() {
       {showClaimModal && (
         <ClaimRewardModal
           amount={myShareAmount}
+          rewardItem={myRewardItem}
           onClose={() => setShowClaimModal(false)}
           onSubmit={handleClaimReward}
         />
