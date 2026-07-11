@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/AuthContext';
 import { Trophy, Home, User, PlusCircle, Medal, HeartHandshake, Crown, Gamepad2 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 export function Layout() {
   const { player } = useAuth();
@@ -60,6 +61,7 @@ export function Layout() {
             </nav>
 
             <div className="flex items-center gap-3 pl-6 border-l border-white/10">
+              <LanguageSwitcher />
               <a href="https://play.google.com/store/apps/details?id=com.resurrection.biblequiz" target="_blank" rel="noopener noreferrer" className="hidden lg:flex bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-bold transition text-white items-center gap-2">
                 <Gamepad2 className="w-4 h-4" />
                 Télécharger l'App

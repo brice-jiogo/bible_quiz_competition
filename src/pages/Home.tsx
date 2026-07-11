@@ -91,7 +91,11 @@ export function Home() {
         if (cancelled) return;
 
         const allDocs = compsSnap.docs;
-        const activeDocs = allDocs.filter((d) => d.data().isActive === true);
+        // Inclure les compétitions actives ET celles sans paymentStatus (créées depuis mobile)
+        const activeDocs = allDocs.filter((d) => {
+          const data = d.data();
+          return data.isActive === true || !data.paymentStatus || data.paymentStatus !== 'pending';
+        });
 
         const prizePool = activeDocs.reduce((sum, d) => sum + (Number(d.data().rewardMoney) || 0), 0);
         setStats({

@@ -197,6 +197,26 @@ function CompetitionInfoModal({ competition, onClose }: { competition: Competiti
         status: 'pending',
         createdAt: serverTimestamp(),
       });
+
+      // Envoyer une notification email à l'admin
+      try {
+        await fetch('/api/notify/reward-claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'competition',
+            playerName: winner.playerName || 'Joueur',
+            playerUid: user.uid,
+            competitionTitle: competition.title,
+            amount,
+            rewardItem: rewardItem ? rewardItem.label : null,
+            method,
+            fields,
+          }),
+        });
+      } catch (emailErr) {
+        console.warn('Email notification failed (non-blocking):', emailErr);
+      }
     }
     setClaimedKeys((prev) => ({ ...prev, [winner.id]: true }));
     setNotice(amount > 0 ? `Demande envoyée pour $${amount.toLocaleString('fr-FR')} !` : 'Récompense marquée comme récupérée !');
@@ -385,7 +405,10 @@ export function CompetitionsList() {
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
         const isOrganizer = user && data.organizerUid === user.uid;
-        if (data.isActive !== true && !isOrganizer) return; // Uniquement les compétitions payées/actives, ou les nôtres
+        // Masquer uniquement les compétitions web non payées (paymentStatus=pending + isActive!=true)
+        // Les compétitions créées depuis l'application mobile n'ont pas de paymentStatus → toujours afficher
+        const isWebPending = data.paymentStatus === 'pending' && data.isActive !== true;
+        if (isWebPending && !isOrganizer) return;
         comps.push({
           id: docSnap.id, ...data,
           rewardMoney: Number(data.rewardMoney) || 0,

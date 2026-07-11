@@ -10,7 +10,6 @@ import { Ranking } from './pages/Ranking';
 import { Contribute } from './pages/Contribute';
 import { Donate } from './pages/Donate';
 import { Profile } from './pages/Profile';
-import { AutoLogin } from './pages/AutoLogin';
 
 export default function App() {
   return (
@@ -20,7 +19,6 @@ export default function App() {
           <Route element={<Layout />}>
             <Route path="/" element={<Home />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/auto-login" element={<AutoLogin />} />
             <Route path="/competitions" element={<CompetitionsList />} />
             <Route path="/competitions/create" element={<CreateCompetition />} />
             <Route path="/competitions/:id" element={<CompetitionDetail />} />

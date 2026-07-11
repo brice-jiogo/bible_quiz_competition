@@ -1,12 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bible quiz competition</title>
+    <title>Bible Quiz Competition</title>
+
+    <!-- Google Translate Widget — masqué, activé via LanguageSwitcher -->
+    <script type="text/javascript">
+      function googleTranslateElementInit() {
+        new google.translate.TranslateElement(
+          {
+            pageLanguage: 'fr',
+            autoDisplay: false,
+            layout: google.translate.TranslateElement.InlineLayout.SIMPLE,
+          },
+          'google_translate_element'
+        );
+      }
+    </script>
+    <script type="text/javascript"
+      src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit">
+    </script>
+    <style>
+      /* Masquer complètement la barre d'outils Google Translate */
+      .goog-te-banner-frame, .goog-te-menu-frame { display: none !important; }
+      body { top: 0 !important; }
+      .goog-te-gadget { display: none !important; }
+      .goog-logo-link { display: none !important; }
+      iframe.goog-te-menu-frame { display: none !important; }
+      .goog-te-balloon-frame { display: none !important; }
+    </style>
   </head>
   <body>
+    <!-- Requis par l'API Google Translate, rendu invisible -->
+    <div id="google_translate_element" style="display:none;"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

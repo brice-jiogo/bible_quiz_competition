@@ -490,6 +490,25 @@ function JackpotClaimModal({ periodKey, amount, uid, onClose, onSuccess }) {
     setSubmitting(true);
     try {
       await submitJackpotClaim({ periodKey, uid, amount, method, fields: values });
+
+      // Notification email à l'admin (non bloquant)
+      try {
+        await fetch('/api/notify/reward-claim', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'jackpot',
+            playerUid: uid,
+            periodKey,
+            amount,
+            method,
+            fields: values,
+          }),
+        });
+      } catch (emailErr) {
+        console.warn('Email notification failed (non-blocking):', emailErr);
+      }
+
       onSuccess();
     } catch (err) {
       setError(err.message || "Impossible d'envoyer la demande.");
