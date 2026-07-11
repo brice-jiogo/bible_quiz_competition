@@ -405,10 +405,7 @@ export function CompetitionsList() {
       snapshot.forEach((docSnap) => {
         const data = docSnap.data();
         const isOrganizer = user && data.organizerUid === user.uid;
-        // Masquer uniquement les compétitions web non payées (paymentStatus=pending + isActive!=true)
-        // Les compétitions créées depuis l'application mobile n'ont pas de paymentStatus → toujours afficher
-        const isWebPending = data.paymentStatus === 'pending' && data.isActive !== true;
-        if (isWebPending && !isOrganizer) return;
+        if (data.isActive !== true && !isOrganizer) return; // Uniquement les compétitions payées/actives, ou les nôtres
         comps.push({
           id: docSnap.id, ...data,
           rewardMoney: Number(data.rewardMoney) || 0,
