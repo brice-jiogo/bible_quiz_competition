@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Bible Quiz Competition</title>
 
-    <!-- Google Translate Widget — masqué, activé via LanguageSwitcher -->
+    <!-- Google Translate Widget - masqué, activé via LanguageSwitcher -->
     <script type="text/javascript">
       function googleTranslateElementInit() {
         new google.translate.TranslateElement(
@@ -23,13 +23,27 @@
       src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit">
     </script>
     <style>
-      /* Masquer complètement la barre d'outils Google Translate */
-      .goog-te-banner-frame, .goog-te-menu-frame { display: none !important; }
-      body { top: 0 !important; }
-      .goog-te-gadget { display: none !important; }
-      .goog-logo-link { display: none !important; }
-      iframe.goog-te-menu-frame { display: none !important; }
-      .goog-te-balloon-frame { display: none !important; }
+      /* Masquer complètement les éléments visuels de Google Translate */
+      .goog-te-banner-frame,
+      .goog-te-menu-frame,
+      .goog-te-balloon-frame,
+      .goog-te-gadget,
+      .goog-te-gadget-simple,
+      .goog-logo-link,
+      .goog-te-combo,
+      #goog-gt-tt,
+      .goog-te-spinner-pos,
+      .VIpgJd-ZVi9od-ORHb-OEVmcd,
+      .VIpgJd-ZVi9od-xl07Ob-OEVmcd,
+      .skiptranslate {
+        display: none !important;
+      }
+      body {
+        top: 0 !important;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
     </style>
   </head>
   <body>
@@ -39,4 +53,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

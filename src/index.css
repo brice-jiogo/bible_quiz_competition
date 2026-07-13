@@ -10,5 +10,23 @@
   body {
     @apply bg-[#0A0520] text-white antialiased;
   }
-}
 
+  .goog-te-banner-frame,
+  .goog-te-menu-frame,
+  .goog-te-balloon-frame,
+  .goog-te-gadget,
+  .goog-te-gadget-simple,
+  .goog-logo-link,
+  .goog-te-combo,
+  #goog-gt-tt,
+  .goog-te-spinner-pos,
+  .VIpgJd-ZVi9od-ORHb-OEVmcd,
+  .VIpgJd-ZVi9od-xl07Ob-OEVmcd,
+  .skiptranslate {
+    display: none !important;
+  }
+
+  body {
+    top: 0 !important;
+  }
+}
